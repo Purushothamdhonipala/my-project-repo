@@ -1,0 +1,19 @@
+sudo -i
+Description: Switches to the root user and opens a root login shell.
+
+sudo su -
+Description: Switches to the root user and loads the root user's login environment.
+
+exit
+Description: Exits the current shell or logs out from the current user session.
+
+Ctrl + D
+Description: Exits the current terminal shell or ends the current input session.
+
+clear
+Description: Clears the terminal screen.
+
+Ctrl + L
+Description: Keyboard shortcut to clear the terminal screen.
+
+
