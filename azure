@@ -1,0 +1,462 @@
+LINUX DAY 4 – USER MANAGEMENT, GROUPS AND FILE PERMISSIONS
+===========================================================
+
+CLASS NOTES
+-----------
+These notes cover Linux user management, group management, file ownership and permissions, with commands and practical examples.
+
+1. LINUX USERS
+--------------
+Linux supports multiple users. Each user has a separate account and permissions.
+
+Important user types:
+- Root user: Superuser with administrative privileges. UID is normally 0.
+- System users: Accounts generally created for services and system processes.
+- Regular users: Accounts used by people to log in and work.
+
+Useful commands:
+
+    whoami
+    id
+    who
+    w
+    getent passwd
+
+Switch to the root login shell:
+
+    sudo -i
+
+This starts a root login shell and loads root's login environment. Use administrative privileges carefully.
+
+2. USER MANAGEMENT COMMANDS
+---------------------------
+
+Create a user:
+
+    sudo useradd -m prasad
+
+The -m option creates the user's home directory if it does not exist.
+
+Set or change a user's password:
+
+    sudo passwd prasad
+
+Check user information:
+
+    id prasad
+    getent passwd prasad
+
+Switch to another user with a login environment:
+
+    su - prasad
+
+Switch without starting a full login environment:
+
+    su prasad
+
+The hyphen in "su -" requests a login shell. It loads the target user's login environment and normally changes to that user's home directory.
+
+Modify a user's login name:
+
+    sudo usermod -l newname oldname
+
+Lock and unlock an account:
+
+    sudo usermod -L prasad
+    sudo usermod -U prasad
+
+Delete a user:
+
+    sudo userdel prasad
+
+Delete a user and their home directory and mail spool:
+
+    sudo userdel -r prasad
+
+Important:
+- userdel without -r does not normally remove the user's home directory.
+- Check for running processes and files owned by the user before deleting an account.
+- Account deletion procedures may differ in managed production environments.
+
+3. /ETC/PASSWD
+-------------
+The /etc/passwd file stores account information. It is readable by ordinary users on most Linux systems.
+
+Display its contents:
+
+    cat /etc/passwd
+
+Display one user's entry:
+
+    getent passwd prasad
+
+Example entry:
+
+    prasad:x:1001:1001:Prasad:/home/prasad:/bin/bash
+
+The seven fields are:
+
+1. Username: prasad
+2. Password placeholder: x (password hashes are normally stored in /etc/shadow)
+3. UID: 1001
+4. Primary GID: 1001
+5. GECOS/comment field: Prasad
+6. Home directory: /home/prasad
+7. Login shell: /bin/bash
+
+4. /ETC/SHADOW
+--------------
+The /etc/shadow file stores password hash and password-aging information. It is normally restricted to privileged users.
+
+View it only when authorized:
+
+    sudo cat /etc/shadow
+
+Do not share password hashes or copy this file into public locations.
+
+5. GROUP MANAGEMENT
+-------------------
+Groups make it easier to manage access for multiple users.
+
+Display group database entries:
+
+    getent group
+    cat /etc/group
+
+Display one group:
+
+    getent group developers
+
+Create a group:
+
+    sudo groupadd developers
+
+Add an existing user to a supplementary group:
+
+    sudo usermod -aG developers prasad
+
+Important:
+- -G specifies supplementary groups.
+- -a means append. Always use -a with -G when adding a group without replacing existing supplementary group memberships.
+- Without -a, usermod -G can replace the user's existing supplementary group list.
+
+Verify membership:
+
+    id prasad
+    groups prasad
+    getent group developers
+
+Remove a user from a supplementary group:
+
+    sudo gpasswd -d prasad developers
+
+Alternatively, set the complete supplementary group list carefully with usermod -G, but remember that this replaces the existing list.
+
+Delete a group:
+
+    sudo groupdel developers
+
+A group cannot normally be deleted while it is the primary group of an existing user.
+
+Group membership refresh:
+A user may need to log out and log back in for new supplementary group membership to appear in an existing login session. For a new shell, the new group list can sometimes be started with:
+
+    newgrp developers
+
+6. /ETC/GROUP
+-------------
+The /etc/group file stores local group information.
+
+Display it:
+
+    cat /etc/group
+
+Example:
+
+    developers:x:1002:prasad,anil
+
+Fields:
+1. Group name: developers
+2. Password placeholder: x
+3. Group ID (GID): 1002
+4. Supplementary group member list: prasad,anil
+
+The primary group of a user is recorded by GID in /etc/passwd. Do not assume every primary-group member is listed in the member list at the end of /etc/group.
+
+7. FILE OWNERSHIP – CHOWN AND CHGRP
+-----------------------------------
+Linux files and directories have an owner user and an owner group.
+
+Change the owner:
+
+    sudo chown prasad file.txt
+
+Change both owner and group:
+
+    sudo chown prasad:developers file.txt
+
+Change only the group:
+
+    sudo chgrp developers file.txt
+
+Change ownership recursively:
+
+    sudo chown -R prasad:developers /app
+
+Be careful with recursive ownership changes. Verify the target path before running them, especially on production systems.
+
+Check ownership:
+
+    ls -l file.txt
+    stat file.txt
+
+Example output:
+
+    -rw-r--r-- 1 prasad developers 120 Dec 16 10:00 file.txt
+
+Here, prasad is the owner and developers is the group owner.
+
+8. FILE PERMISSIONS – CHMOD
+---------------------------
+chmod means change mode. It changes permissions on files and directories.
+
+Three permission types:
+
+    r = Read
+    w = Write
+    x = Execute
+
+Numeric values:
+
+    r = 4
+    w = 2
+    x = 1
+
+User categories:
+
+    u = Owner (user)
+    g = Group
+    o = Others
+    a = All
+
+9. NUMERIC PERMISSIONS
+----------------------
+Numeric permissions use three digits:
+
+    chmod 755 file.sh
+
+The digits represent:
+- First digit: Owner
+- Second digit: Group
+- Third digit: Others
+
+Common permissions:
+
+    chmod 777 file.txt
+
+Owner = rwx = 7
+Group = rwx = 7
+Others = rwx = 7
+
+This grants everyone read, write and execute permission. Avoid using 777 as a routine fix because it gives broad access.
+
+    chmod 755 script.sh
+
+Owner = rwx = 7
+Group = r-x = 5
+Others = r-x = 5
+
+    chmod 644 file.txt
+
+Owner = rw- = 6
+Group = r-- = 4
+Others = r-- = 4
+
+    chmod 600 secret.txt
+
+Owner = rw- = 6
+Group = --- = 0
+Others = --- = 0
+
+10. SYMBOLIC PERMISSIONS
+------------------------
+Symbolic permissions use letters and operators.
+
+Add execute permission for the owner:
+
+    chmod u+x script.sh
+
+Remove write permission from the group:
+
+    chmod g-w file.txt
+
+Give everyone read permission:
+
+    chmod a+r file.txt
+
+Give the owner read, write and execute permissions:
+
+    chmod u+rwx script.sh
+
+Set group read permission:
+
+    chmod g+r file.txt
+
+11. DIRECTORY PERMISSIONS
+-------------------------
+Directory permissions have specific meanings:
+
+- Read (r): List directory entries (subject to other permissions).
+- Write (w): Create, delete or rename entries, subject to directory execute permission and other restrictions.
+- Execute (x): Traverse/access the directory and access entries when other permissions allow.
+
+Examples:
+
+    ls -ld /app
+    chmod 755 /app
+    chmod 750 /app
+
+A user generally needs execute permission on a directory to access items inside it by path.
+
+12. VERIFYING PERMISSIONS
+-------------------------
+List file permissions:
+
+    ls -l
+
+List directory permissions:
+
+    ls -ld /app
+
+Show detailed metadata:
+
+    stat file.txt
+
+Example:
+
+    -rw-r--r-- 1 prasad developers 120 Dec 16 10:00 file.txt
+
+13. PRACTICAL SCENARIO 1 – CREATE A USER
+----------------------------------------
+Scenario:
+A new developer named anil joins the team. Create a Linux account, set a password and verify the account.
+
+Commands:
+
+    sudo useradd -m anil
+    sudo passwd anil
+    id anil
+    getent passwd anil
+    ls -ld /home/anil
+
+Expected:
+- User account anil exists.
+- A home directory is created.
+- The account has a UID and primary GID.
+
+14. PRACTICAL SCENARIO 2 – SHARE ACCESS THROUGH A GROUP
+------------------------------------------------------
+Scenario:
+Prasad and Anil both need access to project files. Create a developers group and add both users.
+
+Commands:
+
+    sudo groupadd developers
+    sudo usermod -aG developers prasad
+    sudo usermod -aG developers anil
+    getent group developers
+    id prasad
+    id anil
+
+Users may need to start a new login session for the updated supplementary group membership to take effect.
+
+15. PRACTICAL SCENARIO 3 – REMOVE A USER FROM A GROUP
+-----------------------------------------------------
+Scenario:
+Anil moves to another team and should no longer be a member of developers.
+
+Command:
+
+    sudo gpasswd -d anil developers
+
+Verify:
+
+    id anil
+    getent group developers
+
+This removes Anil from the supplementary group. It does not delete the user account.
+
+16. PRACTICAL SCENARIO 4 – CHANGE FILE OWNERSHIP
+------------------------------------------------
+Scenario:
+The application team owns /app and its project files. Set the owner to prasad and group to developers.
+
+Commands:
+
+    sudo chown -R prasad:developers /app
+    ls -ld /app
+    ls -l /app
+
+Check the path carefully before using -R.
+
+17. PRACTICAL SCENARIO 5 – RESTRICT A PRIVATE FILE
+-------------------------------------------------
+Scenario:
+A user has a file containing private configuration information. Only the owner should be able to read and modify it.
+
+Commands:
+
+    chmod 600 config.txt
+    ls -l config.txt
+
+Expected permissions:
+
+    -rw-------
+
+Only the owner has read and write access through standard Unix permissions.
+
+18. PRACTICAL SCENARIO 6 – MAKE A SCRIPT EXECUTABLE
+--------------------------------------------------
+Scenario:
+A DevOps engineer creates deploy.sh and needs to execute it.
+
+Commands:
+
+    chmod u+x deploy.sh
+    ls -l deploy.sh
+    ./deploy.sh
+
+The script also needs a valid interpreter or executable format and appropriate access to any files it uses.
+
+19. TROUBLESHOOTING COMMANDS
+----------------------------
+Check current user:
+
+    whoami
+
+Check UID, GID and groups:
+
+    id username
+
+Check group membership:
+
+    groups username
+
+Check account database entry:
+
+    getent passwd username
+
+Check group database entry:
+
+    getent group groupname
+
+Check file permissions and ownership:
+
+    ls -l filename
+    stat filename
+
+Check directory permissions:
+
+    ls -ld /path/to/directory
+
+
